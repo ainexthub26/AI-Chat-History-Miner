@@ -4,7 +4,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
-![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-121%20passing-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey)
 
 ![AI-Chat-History-Miner on a clean Windows: import a ChatGPT export, then search it offline](docs/screenshot-windows.png)
@@ -43,9 +43,11 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 3. Click **Import your ChatGPT export**, choose or drop the ZIP, and click **Import ZIP**. Wait for `HM_UPDATE=PASS`.
 4. Click **Search**, enter a word or exact phrase, and click a result title to read the conversation offline. Click **Quit** when you're done.
 
-> Screenshot placeholder — Double-click **AI Chat History Miner** on the Desktop.
->
-> Screenshot placeholder — The browser opens to **Search your history**.
+These screenshots use a synthetic ChatGPT export.
+
+![Search results for a synthetic archive](docs/screenshot-web-search.png)
+![An offline conversation with formatted Markdown](docs/screenshot-web-conversation.png)
+![The import page showing a successful synthetic import](docs/screenshot-web-import.png)
 
 The **AI Chat History Miner (terminal)** shortcut opens PowerShell with `hm` loaded. Full steps are in `START-HERE.txt` inside the package.
 
@@ -127,7 +129,13 @@ $env:PYTHONPATH = "scripts"
 python -m unittest discover -s tests -t .
 ```
 
-Expected: `Ran 120 tests ... OK`.
+Expected: `Ran 121 tests ... OK`.
+
+With Node.js available, run the browser renderer unit tests from the repository root.
+
+```powershell
+node --test history-miner/tests/test_ui_markdown.cjs
+```
 
 ## Roadmap
 

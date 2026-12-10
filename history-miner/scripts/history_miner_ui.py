@@ -27,9 +27,11 @@ STATIC_ROOT = Path(__file__).with_name("history_miner_ui_static")
 STATIC_FILES = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
+    "/markdown.js": ("markdown.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
 }
 VISIBLE_ROLES = {"user-authored": "user", "assistant-visible": "assistant"}
+CHATGPT_CITATIONS = re.compile(r"\ue200cite[^\ue200\ue201\r\n]*\ue201|[\ue200-\ue2ff]")
 CHATGPT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE | re.ASCII)
 INSPECT_WARNINGS = {
     "COMPRESSION_RATIO_WARNING": "A member is highly compressed and is within the inspection limits.",
@@ -84,6 +86,10 @@ def legacy_message_order(nodes: dict[str, dict]) -> tuple[str, ...]:
     return path if len(path) == len(nodes) else ()
 
 
+def conversation_text(text: str) -> str:
+    return redact_for_display(CHATGPT_CITATIONS.sub("", text))
+
+
 def read_conversation(db: Path, local_id: str) -> dict | None:
     with closing(open_history_db(db, writable=False)) as conn:
         conn.execute("BEGIN")
@@ -121,13 +127,13 @@ def read_conversation(db: Path, local_id: str) -> dict | None:
     if not order and nodes:
         return {"status": "ORDER_UNAVAILABLE"}
     messages = [
-        {"role": VISIBLE_ROLES[node["evidence_class"]], "text": redact_for_display(node["text"])}
+        {"role": VISIBLE_ROLES[node["evidence_class"]], "text": conversation_text(node["text"])}
         for node_id in order
         if (node := nodes.get(node_id)) and node["evidence_class"] in VISIBLE_ROLES and node["text"] is not None
     ]
     return {
         "status": "OK",
-        "title": redact_for_display(conversation["title"] or ""),
+        "title": conversation_text(conversation["title"] or ""),
         "updated": conversation["update_time_utc"],
         "messages": messages,
     }

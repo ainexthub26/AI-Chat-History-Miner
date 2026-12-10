@@ -80,7 +80,7 @@ async function openConversation(hit) {
   const status = byId("conversation-status");
   const messages = byId("messages");
   const link = byId("open-chatgpt");
-  title.textContent = hit.title || "Untitled conversation";
+  title.textContent = "Conversation";
   date.textContent = "";
   status.textContent = "Loading conversation…";
   messages.replaceChildren();
@@ -97,7 +97,7 @@ async function openConversation(hit) {
       const article = element("article", "", "panel");
       article.append(
         element("h2", message.role === "user" ? "You" : "Assistant"),
-        element("p", message.text, "message-text"),
+        renderMarkdown(message.text),
       );
       messages.append(article);
     }

@@ -43,6 +43,10 @@ foreach ($d in 'scripts','references') {
 Copy-Item -LiteralPath (Join-Path $repo 'history-miner\SKILL.md') -Destination (Join-Path $stage 'history-miner')
 Copy-Item -LiteralPath (Join-Path $repo 'powershell\hm.ps1') -Destination (Join-Path $stage 'powershell')
 foreach ($f in 'README.md','LICENSE') { Copy-Item -LiteralPath (Join-Path $repo $f) -Destination $stage }
+$docs = New-Item -ItemType Directory -Path (Join-Path $stage 'docs')
+foreach ($f in 'screenshot-windows.png','screenshot-web-search.png','screenshot-web-conversation.png','screenshot-web-import.png') {
+    Copy-Item -LiteralPath (Join-Path $repo "docs\$f") -Destination $docs.FullName
+}
 foreach ($f in 'Install.bat','Install.ps1','Uninstall.bat','Uninstall.ps1','Start-HistoryMiner.ps1','Start-HistoryMiner-UI.vbs','START-HERE.txt','RELEASE_NOTES.md') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $stage
 }

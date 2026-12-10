@@ -69,7 +69,7 @@ class WebUITests(unittest.TestCase):
         self.assertIn(b"AI Chat History Miner", page)
         self.assertNotIn(self.server.token.encode(), page)
         self.assertIn("script-src 'self'", headers["Content-Security-Policy"])
-        for path in ("/app.js", "/style.css"):
+        for path in ("/app.js", "/markdown.js", "/style.css"):
             asset_status, _, asset = self.request("GET", path)
             self.assertEqual(asset_status, 200)
             self.assertTrue(asset)
@@ -160,6 +160,24 @@ class WebUITests(unittest.TestCase):
         status, _, body = self.request("GET", f"/api/conversation?id={hit['id']}")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["messages"], [{"role": "user", "text": "Find the legacy landmark"}])
+
+    def test_conversation_omits_citation_markers_without_changing_evidence(self) -> None:
+        original = "Archive note \ue200cite\ue202turn0view0\ue202turn1search4\ue201kept. \ue2ff"
+        conversation = make_conversation("cited", text=original)
+        conversation["update_time"] = 1700000000
+        export = write_export_zip(self.root / "cited.zip", {"conversations.json": [conversation]})
+        status, _, body = self.upload(export.read_bytes())
+        self.assertEqual(status, 200)
+        self.assertIn(b"HM_UPDATE=PASS", body)
+        _, _, body = self.request("GET", "/api/search?q=archive+note")
+        hit, = json.loads(body)["results"]
+        status, _, body = self.request("GET", f"/api/conversation?id={hit['id']}")
+        self.assertEqual(status, 200)
+        message, = json.loads(body)["messages"]
+        self.assertEqual(message["text"], "Archive note kept. ")
+        with closing(sqlite3.connect(self.db)) as conn:
+            stored, = conn.execute("SELECT text FROM message_versions WHERE conversation_id = 'cited'").fetchone()
+            self.assertEqual(stored, original)
 
     def test_reimport_backfills_legacy_message_order_without_revising_evidence(self) -> None:
         conversation = make_conversation("legacy", text="Find the legacy landmark")
