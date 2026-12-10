@@ -43,6 +43,8 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 
 Full steps are in `START-HERE.txt` inside the package.
 
+**No code signature? Skip the warning:** the package isn't code-signed, so Windows may warn you when you open it. To avoid that, right-click the downloaded ZIP → **Properties** → tick **Unblock** → **OK**, then extract it. Do this only for the ZIP from this project's [Releases](https://github.com/ainexthub26/AI-Chat-History-Miner/releases/latest) page, ideally after checking its SHA256 there (PowerShell: `Get-FileHash <file>`). Please don't turn SmartScreen off; Unblock trusts only this one file.
+
 ## Quick start from source (Windows, PowerShell 7)
 
 1. Download this repository (green **Code** button -> **Download ZIP**) and unzip it, for example to `C:\Tools\AI-Chat-History-Miner`.
