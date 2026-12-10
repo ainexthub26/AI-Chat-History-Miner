@@ -231,7 +231,7 @@ class HistoryMinerHandler(BaseHTTPRequestHandler):
         elif result["status"] == "AMBIGUOUS":
             self.error_json(409, "AMBIGUOUS: The active branch could not be determined.")
         elif result["status"] == "ORDER_UNAVAILABLE":
-            self.error_json(409, "This older import lacks the message order. Import a newer export to read this conversation.")
+            self.error_json(409, "This older import lacks the message order. Re-import the original ZIP to restore it.")
         else:
             self.send_json(200, result)
 
@@ -330,6 +330,8 @@ class HistoryMinerHandler(BaseHTTPRequestHandler):
             return {"stage": "done", "lines": [*lines, "EVIDENCE=UNCONFIRMED", "INDEX=UNCONFIRMED",
                                                "REPORTS=UNCONFIRMED", "HM_UPDATE=FAIL"]}
         lines.extend(f"{key.upper()}={ingest[key]}" for key in ("evidence", "index", "reports"))
+        if backfilled := ingest["active_paths_backfilled"]:
+            lines.append(f"ACTIVE_PATHS_BACKFILLED={backfilled}")
         passed = (ingest["evidence"] in {"COMMITTED", "UNCHANGED"}
                   and ingest["index"] in {"CURRENT", "UNAVAILABLE"} and ingest["reports"] == "CURRENT")
         lines.append(f"HM_UPDATE={'PASS' if passed else 'FAIL'}")

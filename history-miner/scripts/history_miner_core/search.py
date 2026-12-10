@@ -97,13 +97,15 @@ def _create_fts_table(conn: sqlite3.Connection) -> None:
         )
 
 
-def refresh_search_index(conn: sqlite3.Connection) -> SearchIndexResult:
+def refresh_search_index(conn: sqlite3.Connection, *, reuse_current: bool = False) -> SearchIndexResult:
     if not fts5_available(conn):
         return SearchIndexResult(state="UNAVAILABLE", backend="python")
     if conn.in_transaction:
         raise RuntimeError("refresh_search_index requires its own transaction")
 
     evidence_revision = int(get_meta(conn, "evidence_revision") or "0")
+    if reuse_current and get_meta(conn, "search_index_revision") == str(evidence_revision) and _fts_table_exists(conn):
+        return SearchIndexResult(state="CURRENT", backend="fts5")
     active_normalization = int(get_meta(conn, "active_normalization_version") or "0")
     try:
         conn.execute("BEGIN IMMEDIATE")

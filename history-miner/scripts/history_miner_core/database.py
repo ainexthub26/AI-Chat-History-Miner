@@ -204,6 +204,7 @@ class IngestResult:
     archive_id: int
     normalization_version: int
     evidence_revision: int
+    active_paths_backfilled: int = 0
 
 
 def _canonical_json_bytes(value: Any) -> bytes:
@@ -618,6 +619,24 @@ class IngestSession:
         self._closed = False
         self._member_ids: dict[tuple[int, ...], int] = {}
         self._conversation_ids: set[str] = set()
+        self._active_paths_backfilled = 0
+
+    @property
+    def needs_payloads(self) -> bool:
+        self._assert_open()
+        return not self.unchanged or self.conn.execute(
+            """
+            SELECT 1 FROM conversation_observations co
+            WHERE co.archive_id = ? AND co.normalization_version = ?
+              AND co.active_path_status = 'resolved'
+              AND NOT EXISTS (
+                  SELECT 1 FROM conversation_active_paths cap
+                  WHERE cap.conversation_observation_id = co.conversation_observation_id
+              )
+            LIMIT 1
+            """,
+            (self.archive_id, self.normalization_version),
+        ).fetchone() is not None
 
     def _assert_open(self) -> None:
         if self._closed:
@@ -686,15 +705,17 @@ class IngestSession:
                 "Source member must be registered before its conversations"
             ) from exc
 
+    def _store_active_path(self, observation_id: int, conversation: ParsedConversation) -> int:
+        if conversation.active_path_status != "resolved":
+            return 0
+        # Preserve the path across graph nodes that have no message to store.
+        return self.conn.execute(
+            "INSERT OR IGNORE INTO conversation_active_paths (conversation_observation_id, node_order_json) VALUES (?, ?)",
+            (observation_id, json.dumps(conversation.active_node_ids)),
+        ).rowcount
+
     def add_conversation(self, conversation: ParsedConversation) -> None:
         self._assert_open()
-        if self.unchanged:
-            return
-        member_id = self._member_id_for(conversation.source)
-        self._conversation_ids.add(conversation.conversation_id)
-        source_fingerprint = _fingerprint(conversation.raw)
-        graph_fingerprint = _graph_fingerprint(conversation)
-
         row = self.conn.execute(
             """
             SELECT conversation_observation_id, source_fingerprint, graph_fingerprint,
@@ -704,6 +725,15 @@ class IngestSession:
             """,
             (self.archive_id, self.normalization_version, conversation.conversation_id),
         ).fetchone()
+        if self.unchanged:
+            if row is not None and row["active_path_status"] == "resolved":
+                self._active_paths_backfilled += self._store_active_path(row["conversation_observation_id"], conversation)
+            return
+
+        member_id = self._member_id_for(conversation.source)
+        self._conversation_ids.add(conversation.conversation_id)
+        source_fingerprint = _fingerprint(conversation.raw)
+        graph_fingerprint = _graph_fingerprint(conversation)
         if row is None:
             cursor = self.conn.execute(
                 """
@@ -727,12 +757,6 @@ class IngestSession:
                 ),
             )
             conversation_observation_id = int(cursor.lastrowid)
-            if conversation.active_path_status == "resolved":
-                # Preserve the path across graph nodes that have no message to store.
-                self.conn.execute(
-                    "INSERT INTO conversation_active_paths VALUES (?, ?)",
-                    (conversation_observation_id, json.dumps(conversation.active_node_ids)),
-                )
         else:
             if (
                 row["source_fingerprint"] != source_fingerprint
@@ -743,6 +767,10 @@ class IngestSession:
                     "Conflicting canonical conversation appears within one source archive"
                 )
             conversation_observation_id = int(row["conversation_observation_id"])
+
+        inserted = self._store_active_path(conversation_observation_id, conversation)
+        if row is not None:
+            self._active_paths_backfilled += inserted
 
         self.conn.execute(
             """
@@ -864,12 +892,15 @@ class IngestSession:
     def commit(self) -> IngestResult:
         self._assert_open()
         if self.unchanged:
+            evidence_revision = int(get_meta(self.conn, "evidence_revision") or "0")
+            self.conn.commit()
             self._closed = True
             return IngestResult(
                 evidence="UNCHANGED",
                 archive_id=self.archive_id,
                 normalization_version=self.normalization_version,
-                evidence_revision=int(get_meta(self.conn, "evidence_revision") or "0"),
+                evidence_revision=evidence_revision,
+                active_paths_backfilled=self._active_paths_backfilled,
             )
 
         foreign_key_rows = self.conn.execute("PRAGMA foreign_key_check").fetchall()
@@ -917,6 +948,7 @@ class IngestSession:
             archive_id=self.archive_id,
             normalization_version=self.normalization_version,
             evidence_revision=evidence_revision,
+            active_paths_backfilled=self._active_paths_backfilled,
         )
 
 
@@ -963,7 +995,7 @@ def begin_ingest(
             (archive_id, normalization_version),
         ).fetchone()
         if committed is not None:
-            conn.rollback()
+            # Keep the transaction open so any missing paths are stored atomically.
             return IngestSession(
                 conn,
                 archive_identity=archive_identity,

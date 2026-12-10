@@ -3,6 +3,7 @@ from __future__ import annotations
 import ntpath
 import os
 import re
+from contextlib import closing
 from pathlib import Path
 
 from .archive import (
@@ -18,7 +19,7 @@ from .database import (
 )
 from .models import NORMALIZATION_VERSION, PARSER_VERSION, InspectStatus, ResourceLimits
 from .parser import parse_conversation
-from .reports import ReportOptions, generate_report_snapshot
+from .reports import ReportOptions, generate_report_snapshot, read_current_report_state
 from .search import refresh_search_index, search_messages
 
 _WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -156,7 +157,7 @@ def ingest_pipeline(
             )
             for member in stream.member_refs:
                 session.add_member(member)
-            if not session.unchanged:
+            if session.needs_payloads:
                 for payload in stream.iter_payloads():
                     parsed = parse_conversation(
                         payload.raw,
@@ -165,10 +166,11 @@ def ingest_pipeline(
                     )
                     session.add_conversation(parsed)
             ingest_result = session.commit()
+            unchanged = ingest_result.evidence == "UNCHANGED"
             warnings.extend(_warning_dict(warning) for warning in stream.warnings)
 
             try:
-                index_result = refresh_search_index(conn)
+                index_result = refresh_search_index(conn, reuse_current=unchanged)
                 index_state = index_result.state
             except Exception:
                 if conn.in_transaction:
@@ -190,9 +192,14 @@ def ingest_pipeline(
             conn.close()
 
     reports_state = "STALE"
+    options = report_options or ReportOptions()
     try:
-        report_result = report_pipeline(db_path, root, options=report_options or ReportOptions())
-        reports_state = str(report_result["state"])
+        if unchanged:
+            with closing(open_history_db(db_path, writable=False)) as conn:
+                reports_state = read_current_report_state(root, conn, options)
+        if reports_state != "CURRENT":
+            report_result = report_pipeline(db_path, root, options=options)
+            reports_state = str(report_result["state"])
     except Exception:
         reports_state = "STALE"
         warnings.append(
@@ -212,4 +219,5 @@ def ingest_pipeline(
         "normalization_version": ingest_result.normalization_version,
         "report_root": str(root),
         "warnings": warnings,
+        "active_paths_backfilled": ingest_result.active_paths_backfilled,
     }

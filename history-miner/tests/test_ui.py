@@ -161,6 +161,61 @@ class WebUITests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["messages"], [{"role": "user", "text": "Find the legacy landmark"}])
 
+    def test_reimport_backfills_legacy_message_order_without_revising_evidence(self) -> None:
+        conversation = make_conversation("legacy", text="Find the legacy landmark")
+        conversation["update_time"] = 1700000000
+        first = conversation["current_node"]
+        conversation["current_node"] = "answer"
+        conversation["mapping"][first]["children"] = ["placeholder"]
+        conversation["mapping"]["placeholder"] = {
+            "parent": first, "children": ["answer"], "message": None,
+        }
+        conversation["mapping"]["answer"] = {
+            "parent": "placeholder", "children": [],
+            "message": make_message("answer", role="assistant", text="Here it is."),
+        }
+        export = write_export_zip(self.root / "legacy.zip", {"conversations.json": [conversation]}).read_bytes()
+        status, _, body = self.upload(export)
+        self.assertEqual(status, 200)
+        self.assertIn(b"EVIDENCE=COMMITTED", body)
+        with closing(sqlite3.connect(self.db)) as conn:
+            original_paths = conn.execute("SELECT * FROM conversation_active_paths").fetchall()
+            self.assertEqual(len(original_paths), 1)
+            conn.execute("DELETE FROM conversation_active_paths")
+            conn.commit()
+            evidence = {
+                table: conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
+                for table in ("meta", "runs", "conversation_observations", "message_versions")
+            }
+        report_files = {path: path.read_bytes() for path in self.reports.rglob("*") if path.is_file()}
+        _, _, body = self.request("GET", "/api/search?q=legacy+landmark")
+        hit, = json.loads(body)["results"]
+        view = f"/api/conversation?id={hit['id']}"
+        self.assertEqual(self.request("GET", view)[0], 409)
+
+        status, _, body = self.upload(export)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body.splitlines()[-1])["lines"], [
+            "INSPECT=READY conversations=1 warnings=0", "EVIDENCE=UNCHANGED", "INDEX=CURRENT",
+            "REPORTS=CURRENT", "ACTIVE_PATHS_BACKFILLED=1", "HM_UPDATE=PASS",
+        ])
+        with closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT * FROM conversation_active_paths").fetchall(), original_paths)
+            for table, rows in evidence.items():
+                self.assertEqual(conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall(), rows)
+        self.assertEqual({path: path.read_bytes() for path in self.reports.rglob("*") if path.is_file()}, report_files)
+        status, _, body = self.request("GET", view)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["messages"], [
+            {"role": "user", "text": "Find the legacy landmark"},
+            {"role": "assistant", "text": "Here it is."},
+        ])
+        with patch("history_miner_core.pipeline.parse_conversation", side_effect=AssertionError("Unneeded reparse")):
+            _, _, body = self.upload(export)
+        self.assertIn(b"EVIDENCE=UNCHANGED", body)
+        self.assertIn(b"HM_UPDATE=PASS", body)
+        self.assertNotIn(b"ACTIVE_PATHS_BACKFILLED", body)
+
     def test_blocked_zip_never_runs_ingest_and_cleans_up(self) -> None:
         with patch("history_miner_ui.inspect_pipeline", wraps=inspect_pipeline) as inspect:
             with patch("history_miner_ui.ingest_pipeline") as ingest:

@@ -4,7 +4,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
-![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey)
 
 ![AI-Chat-History-Miner on a clean Windows: import a ChatGPT export, then search it offline](docs/screenshot-windows.png)
@@ -49,7 +49,7 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 
 The **AI Chat History Miner (terminal)** shortcut opens PowerShell with `hm` loaded. Full steps are in `START-HERE.txt` inside the package.
 
-If an older import lacks the parent links needed to recover message order, the reader asks for a newer export.
+If an older import lacks the message order, re-import its original ZIP to restore the order.
 
 **No code signature? Skip the warning:** the package isn't code-signed, so Windows may warn you when you open it. To avoid that, right-click the downloaded ZIP → **Properties** → tick **Unblock** → **OK**, then extract it. Do this only for the ZIP from this project's [Releases](https://github.com/ainexthub26/AI-Chat-History-Miner/releases/latest) page, ideally after checking its SHA256 there (PowerShell: `Get-FileHash <file>`). Please don't turn SmartScreen off; Unblock trusts only this one file.
 
@@ -127,7 +127,7 @@ $env:PYTHONPATH = "scripts"
 python -m unittest discover -s tests -t .
 ```
 
-Expected: `Ran 119 tests ... OK`.
+Expected: `Ran 120 tests ... OK`.
 
 ## Roadmap
 
