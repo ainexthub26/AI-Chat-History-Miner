@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Chat History Miner</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap bar-content">
+      <strong>AI Chat History Miner</strong>
+      <nav aria-label="Main navigation">
+        <button id="nav-search" type="button" aria-current="page" disabled>Search</button>
+        <button id="nav-import" type="button" disabled>Import</button>
+        <button id="quit" type="button" disabled>Quit</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="notice" role="status" hidden></p>
+    <section id="search-view" aria-labelledby="search-heading" hidden>
+      <h1 id="search-heading" tabindex="-1">Search your history</h1>
+      <p id="empty-database" class="panel empty" hidden>
+        No database yet.
+        <button id="first-import" type="button" class="primary">Import your ChatGPT export</button>
+      </p>
+      <form id="search-form" role="search" hidden>
+        <label for="query">Search conversations</label>
+        <div class="search-row">
+          <input id="query" type="search" placeholder="Enter a word or exact phrase" required autocomplete="off">
+          <button type="submit" class="primary">Search</button>
+        </div>
+      </form>
+      <p id="search-status" role="status"></p>
+      <ol id="results" class="results"></ol>
+    </section>
+    <section id="conversation-view" aria-labelledby="conversation-title" hidden>
+      <button id="back" type="button" class="back">&larr; Back to search</button>
+      <h1 id="conversation-title" tabindex="-1">Conversation</h1>
+      <p id="conversation-date" class="muted"></p>
+      <p id="conversation-status" role="status"></p>
+      <a id="open-chatgpt" target="_blank" rel="noopener noreferrer" hidden>Open in ChatGPT</a>
+      <div id="messages" class="messages"></div>
+    </section>
+    <section id="import-view" aria-labelledby="import-heading" hidden>
+      <h1 id="import-heading" tabindex="-1">Import your ChatGPT export</h1>
+      <p>Choose the ZIP you received from ChatGPT. History Miner will inspect it before importing.</p>
+      <div id="drop-zone" class="panel drop-zone">
+        <p>Drop a ChatGPT export ZIP here</p>
+        <label for="export-file">Or choose a ZIP file</label>
+        <input id="export-file" type="file" accept=".zip,application/zip">
+        <p id="selected-file" class="muted" hidden></p>
+        <button id="import-button" type="button" class="primary" disabled>Import ZIP</button>
+      </div>
+      <p id="import-status" role="status"></p>
+      <pre id="import-result" class="panel" hidden></pre>
+    </section>
+    <noscript><p>Enable JavaScript for this local page to use History Miner.</p></noscript>
+  </main>
+</body>
+</html>

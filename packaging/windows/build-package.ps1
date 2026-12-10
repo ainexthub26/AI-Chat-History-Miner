@@ -3,7 +3,7 @@
 # Run from anywhere:  pwsh -File packaging\windows\build-package.ps1
 # Output: dist\AI-Chat-History-Miner-<version>-Windows-x64.zip
 param(
-    [string]$Version = '0.1.1',
+    [string]$Version = '0.2.0',
     [string]$PythonVersion = '3.14.11',
     [string]$PythonSha256 = '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964'
 )
@@ -43,7 +43,7 @@ foreach ($d in 'scripts','references') {
 Copy-Item -LiteralPath (Join-Path $repo 'history-miner\SKILL.md') -Destination (Join-Path $stage 'history-miner')
 Copy-Item -LiteralPath (Join-Path $repo 'powershell\hm.ps1') -Destination (Join-Path $stage 'powershell')
 foreach ($f in 'README.md','LICENSE') { Copy-Item -LiteralPath (Join-Path $repo $f) -Destination $stage }
-foreach ($f in 'Install.bat','Install.ps1','Uninstall.bat','Uninstall.ps1','Start-HistoryMiner.ps1','START-HERE.txt') {
+foreach ($f in 'Install.bat','Install.ps1','Uninstall.bat','Uninstall.ps1','Start-HistoryMiner.ps1','Start-HistoryMiner-UI.vbs','START-HERE.txt','RELEASE_NOTES.md') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $stage
 }
 Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
@@ -57,9 +57,9 @@ if ($LASTEXITCODE -ne 0) { throw 'history_miner.py does not start with the bundl
 
 Write-Host "[4/5] Full test suite with the bundled Python"
 $hmDir = Join-Path $repo 'history-miner'
-$code = "import sys, unittest; sys.path[:0] = [r'$hmDir\scripts', r'$hmDir']; r = unittest.TextTestRunner(verbosity=0).run(unittest.defaultTestLoader.discover(r'$hmDir\tests', top_level_dir=r'$hmDir')); sys.exit(0 if r.wasSuccessful() else 1)"
+$code = "import sys, unittest; r = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover('tests', top_level_dir='.')); sys.exit(0 if r.wasSuccessful() else 1)"
 Push-Location $hmDir
-try { & $pyExe -B -c $code 2>&1 | Select-String '^(Ran |OK|FAILED)' } finally { Pop-Location }
+try { & $pyExe -B -c $code } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed with the bundled Python' }
 
 Write-Host "[5/5] Creating $zip"

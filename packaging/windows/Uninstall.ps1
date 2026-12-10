@@ -1,9 +1,13 @@
 ﻿# AI-Chat-History-Miner - removes shortcuts (keeps your data)
-$targets = @(
-    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'AI Chat History Miner.lnk'),
-    (Join-Path ([Environment]::GetFolderPath('Programs')) 'AI Chat History Miner.lnk')
-)
-foreach ($t in $targets) { if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t; Write-Host "Removed: $t" } }
+foreach ($folder in 'Desktop','Programs') {
+    foreach ($name in 'AI Chat History Miner.lnk','AI Chat History Miner (terminal).lnk') {
+        $shortcut = Join-Path ([Environment]::GetFolderPath($folder)) $name
+        if (Test-Path -LiteralPath $shortcut) {
+            Remove-Item -LiteralPath $shortcut
+            Write-Host "Removed: $shortcut"
+        }
+    }
+}
 $data = if ($env:HISTORY_MINER_HOME) { $env:HISTORY_MINER_HOME } else { Join-Path $HOME 'HistoryMiner' }
 Write-Host ''
 Write-Host 'Shortcuts removed. To finish, delete this program folder:'

@@ -4,7 +4,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
-![Tests](https://img.shields.io/badge/tests-110%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey)
 
 ![AI-Chat-History-Miner on a clean Windows: import a ChatGPT export, then search it offline](docs/screenshot-windows.png)
@@ -18,6 +18,7 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 ## Features
 
 - **100% local and offline.** `inspect`, `ingest`, `search` and `report` never touch the network.
+- **Local web interface.** In v0.2.0, Windows users can import an export, search, and read the visible active branch of a conversation from their browser.
 - **Zero dependencies.** Python 3.11+ standard library only (SQLite and FTS5 included).
 - **Handles real-world exports.** Direct, sharded (`conversations-000.json`, ...) and nested ZIP exports, including the Privacy Portal wrapper.
 - **Safe import.** Every export is inspected before it is read: ZIP-bomb ratio limits, member and depth limits, and memory-bounded streaming JSON parsing (one conversation at a time).
@@ -32,16 +33,23 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 
 - **Windows package:** nothing (Python 3.14 is bundled)
 - **From source:** Python **3.11 or newer** (tested on 3.13 and 3.14)
-- Windows PowerShell 7 for the `hm` command (the Python CLI itself runs on Windows, macOS and Linux)
+- Windows PowerShell 7 for the `hm` command from source (the Python CLI itself runs on Windows, macOS and Linux)
 - Your ChatGPT data export: ChatGPT -> Settings -> Data controls -> **Export data**. You receive a `.zip` by email.
 
-## Easiest: Windows package (nothing else to install)
+## Easiest: Windows web interface (v0.2.0 and newer)
 
 1. Download **`AI-Chat-History-Miner-<version>-Windows-x64.zip`** from the [latest release](https://github.com/ainexthub26/AI-Chat-History-Miner/releases/latest). Python is already inside.
-2. Extract it, double-click **`Install.bat`**, then open **AI Chat History Miner** from your Desktop.
-3. Type `hm update `, drag your ChatGPT export ZIP into the window, press Enter. Then search: `hm docker volume permissions`.
+2. Extract it to a permanent folder and double-click **`Install.bat`**. Double-click **AI Chat History Miner** on your Desktop. Your default browser opens the local interface.
+3. Click **Import your ChatGPT export**, choose or drop the ZIP, and click **Import ZIP**. Wait for `HM_UPDATE=PASS`.
+4. Click **Search**, enter a word or exact phrase, and click a result title to read the conversation offline. Click **Quit** when you're done.
 
-Full steps are in `START-HERE.txt` inside the package.
+> Screenshot placeholder — Double-click **AI Chat History Miner** on the Desktop.
+>
+> Screenshot placeholder — The browser opens to **Search your history**.
+
+The **AI Chat History Miner (terminal)** shortcut opens PowerShell with `hm` loaded. Full steps are in `START-HERE.txt` inside the package.
+
+If an older import lacks the parent links needed to recover message order, the reader asks for a newer export.
 
 **No code signature? Skip the warning:** the package isn't code-signed, so Windows may warn you when you open it. To avoid that, right-click the downloaded ZIP → **Properties** → tick **Unblock** → **OK**, then extract it. Do this only for the ZIP from this project's [Releases](https://github.com/ainexthub26/AI-Chat-History-Miner/releases/latest) page, ideally after checking its SHA256 there (PowerShell: `Get-FileHash <file>`). Please don't turn SmartScreen off; Unblock trusts only this one file.
 
@@ -77,13 +85,20 @@ python history-miner/scripts/history_miner.py report  --db ~/HistoryMiner/histor
 
 ## Configuration
 
-The `hm` command reads these optional environment variables:
+The Windows web interface and the `hm` command share these optional data paths.
 
 | Variable | Default |
 |---|---|
 | `HISTORY_MINER_HOME` | `~\HistoryMiner` |
 | `HISTORY_MINER_DB` | `<home>\history.db` |
 | `HISTORY_MINER_REPORTS` | `<home>\reports` |
+
+The web interface accepts `HISTORY_MINER_MAX_UPLOAD_BYTES` as a positive integer. The default is 4 GiB (`4294967296` bytes). Allow space in the system temporary directory for a copy of the ZIP during import.
+
+The `hm` command also reads the following variables.
+
+| Variable | Default |
+|---|---|
 | `HISTORY_MINER_CLI` | this repository's `history-miner\scripts\history_miner.py` |
 | `HISTORY_MINER_PYTHON` | `python` |
 
@@ -95,7 +110,7 @@ Copy the `history-miner` folder into your agent's skills directory (for example 
 
 - `history.db` contains your conversations in readable form. **Treat it like the export itself.** There is no built-in encryption; rely on your disk/account protection.
 - Secret detection is a best-effort safety layer; false positives and negatives are possible.
-- Nothing is uploaded, ever. See [privacy-model.md](history-miner/references/privacy-model.md).
+- The browser sends the ZIP only to the local History Miner server. **Open in ChatGPT**, when offered, opens the original conversation online. See [privacy-model.md](history-miner/references/privacy-model.md).
 
 ## Documentation
 
@@ -112,12 +127,12 @@ $env:PYTHONPATH = "scripts"
 python -m unittest discover -s tests -t .
 ```
 
-Expected: `Ran 110 tests ... OK`.
+Expected: `Ran 119 tests ... OK`.
 
 ## Roadmap
 
+- v0.2.0 adds the Windows browser interface for import, search, and offline reading.
 - Claude and Gemini export adapters
-- Desktop app with a graphical interface and installer
 - Optional local semantic search
 
 ## License

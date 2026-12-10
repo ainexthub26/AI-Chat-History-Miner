@@ -1,4 +1,4 @@
-AI-CHAT-HISTORY-MINER  -  Windows package (no installation of Python needed)
+AI-CHAT-HISTORY-MINER v0.2.0  -  Windows package (Python included)
 ==============================================================================
 
 WHAT IT IS
@@ -14,24 +14,29 @@ INSTALL (1 minute)
 1. Extract the whole ZIP to a permanent place, e.g.  C:\Tools\AI-Chat-History-Miner
    (do not run it from inside the ZIP).
 2. Double-click  Install.bat
-   It creates the shortcut "AI Chat History Miner" on your Desktop and in the
-   Start menu. No admin rights needed, no Windows settings are changed.
+   It creates two shortcuts on your Desktop and in the Start menu:
+   - AI Chat History Miner (opens the browser UI)
+   - AI Chat History Miner (terminal) (opens PowerShell with hm loaded)
+   No admin rights needed, no Windows settings are changed.
 
 GET YOUR CHATGPT EXPORT
 3. In ChatGPT: Settings -> Data controls -> Export data -> Confirm.
    You get an e-mail with a download link to a .zip file. Download it.
 
 FIRST RUN
-4. Open "AI Chat History Miner" from the Desktop.
-5. Type:  hm update    (with a space at the end), then drag your export ZIP
-   into the window and press Enter.
-   Wait until you see:  HM_UPDATE=PASS
-6. Search:   hm docker volume permissions
-   Open:     hm open 1      (opens that conversation in your browser)
+4. Double-click "AI Chat History Miner" on the Desktop. Your default browser
+   opens the interface, which runs locally.
+5. Click "Import your ChatGPT export". Choose the export ZIP or drop it onto
+   the page. Click "Import ZIP" and wait for HM_UPDATE=PASS.
+6. Click "Search", enter a word or exact phrase and click "Search". Click a
+   result title to read the conversation offline. "Open in ChatGPT", when
+   available, opens the original online.
+7. Click "Quit" to stop History Miner, then close its browser tab.
 
 LATER
-- New export? Repeat step 5 with the new ZIP. Already imported conversations are
-  recognized, nothing is duplicated.
+- New export? Click "Import" and repeat step 5. Already imported conversations
+  are recognized, nothing is duplicated.
+- For the command-line workflow, use "AI Chat History Miner (terminal)".
 
 WHERE IS MY DATA
 - %USERPROFILE%\HistoryMiner\history.db   (your conversations, readable text)
@@ -46,7 +51,9 @@ UNINSTALL
 TROUBLESHOOTING
 - "Export was not approved for ingest": the ZIP is not a ChatGPT export, or it
   is damaged. Download the export again.
-- Windows SmartScreen warning on Install.bat: click "More info" -> "Run anyway".
+- Windows download warning: after verifying the ZIP's SHA-256 against the
+  project's release, right-click the ZIP -> Properties -> Unblock -> OK.
+  Extract it after unblocking.
 - Advanced settings (other data folder etc.): see README.md, section Configuration.
 
 LICENSE

@@ -329,6 +329,12 @@ def _ensure_evidence_schema(conn: sqlite3.Connection) -> None:
             PRIMARY KEY(conversation_observation_id, member_id)
         );
 
+        CREATE TABLE IF NOT EXISTS conversation_active_paths (
+            conversation_observation_id INTEGER PRIMARY KEY
+                REFERENCES conversation_observations(conversation_observation_id) ON DELETE CASCADE,
+            node_order_json TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS message_versions (
             message_version_id INTEGER PRIMARY KEY,
             conversation_id TEXT NOT NULL,
@@ -721,6 +727,12 @@ class IngestSession:
                 ),
             )
             conversation_observation_id = int(cursor.lastrowid)
+            if conversation.active_path_status == "resolved":
+                # Preserve the path across graph nodes that have no message to store.
+                self.conn.execute(
+                    "INSERT INTO conversation_active_paths VALUES (?, ?)",
+                    (conversation_observation_id, json.dumps(conversation.active_node_ids)),
+                )
         else:
             if (
                 row["source_fingerprint"] != source_fingerprint

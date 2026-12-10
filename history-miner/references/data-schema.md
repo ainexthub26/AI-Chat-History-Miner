@@ -29,6 +29,7 @@ The `conversations` and `messages` tables are convenience projections. Observati
 - `runs` — processing attempts, not history observations.
 - `archives`, `archive_members` — exact source provenance.
 - `conversation_observations`, `conversation_observation_sources` — per-export conversation evidence and shard provenance.
+- `conversation_active_paths` — active node order for resolved observations ingested with v0.2.0 or newer, including nodes without message records.
 - `message_versions` — normalized message interpretations.
 - `message_observations`, `message_observation_sources` — per-export node evidence and shard provenance.
 - `conversations`, `messages` — latest-seen convenience projection.
