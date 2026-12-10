@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Your private data - never commit
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.zip
+reports/
+HistoryMiner/
+
+# Backups and editor files
+*.bak
+*.tmp
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
