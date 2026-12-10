@@ -15,13 +15,13 @@
 #   HISTORY_MINER_DB      SQLite database    (default: <home>\history.db)
 #   HISTORY_MINER_REPORTS reports folder     (default: <home>\reports)
 #   HISTORY_MINER_CLI     history_miner.py   (default: this repo's copy)
-#   HISTORY_MINER_PYTHON  Python executable  (default: python)
+#   HISTORY_MINER_PYTHON  Python executable  (default: bundled python\python.exe, else python)
 
 $global:HM_HOME = if ($env:HISTORY_MINER_HOME) { $env:HISTORY_MINER_HOME } else { Join-Path $HOME 'HistoryMiner' }
 $global:HM_DB = if ($env:HISTORY_MINER_DB) { $env:HISTORY_MINER_DB } else { Join-Path $global:HM_HOME 'history.db' }
 $global:HM_REPORTS = if ($env:HISTORY_MINER_REPORTS) { $env:HISTORY_MINER_REPORTS } else { Join-Path $global:HM_HOME 'reports' }
 $global:HM_CLI = if ($env:HISTORY_MINER_CLI) { $env:HISTORY_MINER_CLI } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'history-miner\scripts\history_miner.py' }
-$global:HM_PYTHON = if ($env:HISTORY_MINER_PYTHON) { $env:HISTORY_MINER_PYTHON } else { 'python' }
+$global:HM_PYTHON = if ($env:HISTORY_MINER_PYTHON) { $env:HISTORY_MINER_PYTHON } else { $hmBundled = Join-Path (Split-Path -Parent $PSScriptRoot) 'python\python.exe'; if (Test-Path -LiteralPath $hmBundled) { $hmBundled } else { 'python' } }
 
 function hm {
 

@@ -20,3 +20,6 @@ HistoryMiner/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Build output
+dist/

@@ -7,20 +7,9 @@
 ![Tests](https://img.shields.io/badge/tests-110%20passing-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey)
 
-```text
-PS> hm sqlite fts5
+![AI-Chat-History-Miner on a clean Windows: import a ChatGPT export, then search it offline](docs/screenshot-windows.png)
 
-Conversations found: 4 [exact-phrase]
-
-[1] Designing the search index
-    updated(local): 2026-09-21 14:02
-    id: 6710c0de-0000-0000-0000-000000000000
-    match: anchors=sqlite fts5
-    ...we keep FTS only as a candidate filter, the tokenizer stays authoritative...
-
-PS> hm open 1        # opens that conversation in your browser
-```
-*(example output)*
+*Real run on a clean Windows Sandbox with the Windows package: no Python installed, no internet.*
 
 ## Why
 
@@ -41,11 +30,20 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 
 ## Requirements
 
-- Python **3.11 or newer** (tested on 3.13)
+- **Windows package:** nothing (Python 3.14 is bundled)
+- **From source:** Python **3.11 or newer** (tested on 3.13 and 3.14)
 - Windows PowerShell 7 for the `hm` command (the Python CLI itself runs on Windows, macOS and Linux)
 - Your ChatGPT data export: ChatGPT -> Settings -> Data controls -> **Export data**. You receive a `.zip` by email.
 
-## Quick start (Windows, PowerShell 7)
+## Easiest: Windows package (nothing else to install)
+
+1. Download **`AI-Chat-History-Miner-<version>-Windows-x64.zip`** from the [latest release](https://github.com/ainexthub26/AI-Chat-History-Miner/releases/latest). Python is already inside.
+2. Extract it, double-click **`Install.bat`**, then open **AI Chat History Miner** from your Desktop.
+3. Type `hm update `, drag your ChatGPT export ZIP into the window, press Enter. Then search: `hm docker volume permissions`.
+
+Full steps are in `START-HERE.txt` inside the package.
+
+## Quick start from source (Windows, PowerShell 7)
 
 1. Download this repository (green **Code** button -> **Download ZIP**) and unzip it, for example to `C:\Tools\AI-Chat-History-Miner`.
 2. Load the `hm` command:

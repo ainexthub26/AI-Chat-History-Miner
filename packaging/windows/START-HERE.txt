@@ -1,0 +1,55 @@
+AI-CHAT-HISTORY-MINER  -  Windows package (no installation of Python needed)
+==============================================================================
+
+WHAT IT IS
+Search your entire ChatGPT history offline. The program imports your official
+ChatGPT data export into a private database on your own computer and lets you
+find any old answer, code snippet or decision in seconds. Nothing is uploaded.
+No API key, no account, no internet needed after download.
+
+WHAT YOU NEED
+- Windows 10 or 11, 64-bit. That's all: Python is already included in this folder.
+
+INSTALL (1 minute)
+1. Extract the whole ZIP to a permanent place, e.g.  C:\Tools\AI-Chat-History-Miner
+   (do not run it from inside the ZIP).
+2. Double-click  Install.bat
+   It creates the shortcut "AI Chat History Miner" on your Desktop and in the
+   Start menu. No admin rights needed, no Windows settings are changed.
+
+GET YOUR CHATGPT EXPORT
+3. In ChatGPT: Settings -> Data controls -> Export data -> Confirm.
+   You get an e-mail with a download link to a .zip file. Download it.
+
+FIRST RUN
+4. Open "AI Chat History Miner" from the Desktop.
+5. Type:  hm update    (with a space at the end), then drag your export ZIP
+   into the window and press Enter.
+   Wait until you see:  HM_UPDATE=PASS
+6. Search:   hm docker volume permissions
+   Open:     hm open 1      (opens that conversation in your browser)
+
+LATER
+- New export? Repeat step 5 with the new ZIP. Already imported conversations are
+  recognized, nothing is duplicated.
+
+WHERE IS MY DATA
+- %USERPROFILE%\HistoryMiner\history.db   (your conversations, readable text)
+- %USERPROFILE%\HistoryMiner\reports\
+Treat history.db like the export itself: it contains your chats. It is never
+uploaded anywhere.
+
+UNINSTALL
+- Double-click Uninstall.bat, then delete this folder.
+- Delete %USERPROFILE%\HistoryMiner if you no longer need your imported history.
+
+TROUBLESHOOTING
+- "Export was not approved for ingest": the ZIP is not a ChatGPT export, or it
+  is damaged. Download the export again.
+- Windows SmartScreen warning on Install.bat: click "More info" -> "Run anyway".
+- Advanced settings (other data folder etc.): see README.md, section Configuration.
+
+LICENSE
+AGPL-3.0 (see LICENSE). Commercial licensing: vladimir.curcin(at)gmail.com
+Bundled Python: Python Software Foundation License (see python\LICENSE.txt).
+Project page: https://github.com/ainexthub26/AI-Chat-History-Miner
