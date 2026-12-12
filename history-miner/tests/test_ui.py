@@ -171,6 +171,8 @@ class WebUITests(unittest.TestCase):
         self.assertIn(b"HM_UPDATE=PASS", body)
         _, _, body = self.request("GET", "/api/search?q=archive+note")
         hit, = json.loads(body)["results"]
+        self.assertEqual(hit["snippet"], "Archive note kept. ")
+        self.assertFalse(any("\ue200" <= character <= "\ue2ff" for character in hit["title"] + hit["snippet"]))
         status, _, body = self.request("GET", f"/api/conversation?id={hit['id']}")
         self.assertEqual(status, 200)
         message, = json.loads(body)["messages"]

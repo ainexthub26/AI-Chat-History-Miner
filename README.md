@@ -7,9 +7,9 @@
 ![Tests](https://img.shields.io/badge/tests-121%20passing-brightgreen)
 ![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-lightgrey)
 
-![AI-Chat-History-Miner on a clean Windows: import a ChatGPT export, then search it offline](docs/screenshot-windows.png)
+![AI-Chat-History-Miner web interface: an offline conversation with formatted Markdown](docs/screenshot-web-conversation.png)
 
-*Real run on a clean Windows Sandbox with the Windows package: no Python installed, no internet.*
+*The local web interface: search and read your ChatGPT history offline, in your browser (synthetic demo data).*
 
 ## Why
 
@@ -46,10 +46,13 @@ After a few months, your ChatGPT history becomes a knowledge base: solutions, co
 These screenshots use a synthetic ChatGPT export.
 
 ![Search results for a synthetic archive](docs/screenshot-web-search.png)
-![An offline conversation with formatted Markdown](docs/screenshot-web-conversation.png)
 ![The import page showing a successful synthetic import](docs/screenshot-web-import.png)
 
-The **AI Chat History Miner (terminal)** shortcut opens PowerShell with `hm` loaded. Full steps are in `START-HERE.txt` inside the package.
+The **AI Chat History Miner (terminal)** shortcut opens PowerShell with `hm` loaded:
+
+![The hm terminal command on a clean Windows Sandbox: import, then search](docs/screenshot-windows.png)
+
+Full steps are in `START-HERE.txt` inside the package.
 
 If an older import lacks the message order, re-import its original ZIP to restore the order.
 

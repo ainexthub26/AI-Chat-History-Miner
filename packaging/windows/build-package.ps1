@@ -47,7 +47,7 @@ $docs = New-Item -ItemType Directory -Path (Join-Path $stage 'docs')
 foreach ($f in 'screenshot-windows.png','screenshot-web-search.png','screenshot-web-conversation.png','screenshot-web-import.png') {
     Copy-Item -LiteralPath (Join-Path $repo "docs\$f") -Destination $docs.FullName
 }
-foreach ($f in 'Install.bat','Install.ps1','Uninstall.bat','Uninstall.ps1','Start-HistoryMiner.ps1','Start-HistoryMiner-UI.vbs','START-HERE.txt','RELEASE_NOTES.md') {
+foreach ($f in 'Install.bat','Install.ps1','Uninstall.bat','Uninstall.ps1','Start-HistoryMiner.ps1','Start-HistoryMiner-UI.vbs','START-HERE.txt') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination $stage
 }
 Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
@@ -65,6 +65,10 @@ $code = "import sys, unittest; r = unittest.TextTestRunner(verbosity=1).run(unit
 Push-Location $hmDir
 try { & $pyExe -B -c $code } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed with the bundled Python' }
+
+# Tests and self-checks can leave bytecode behind; ship sources only.
+Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
+if (Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.pyc','RELEASE_NOTES.md') { throw 'Stage still contains .pyc files or RELEASE_NOTES.md' }
 
 Write-Host "[5/5] Creating $zip"
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal

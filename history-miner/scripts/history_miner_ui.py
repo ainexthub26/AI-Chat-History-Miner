@@ -47,6 +47,10 @@ def json_bytes(payload: dict) -> bytes:
             .replace(">", r"\u003e").encode("ascii"))
 
 
+def conversation_text(text: str) -> str:
+    return redact_for_display(CHATGPT_CITATIONS.sub("", text))
+
+
 def search(db: Path, query: str) -> list[dict]:
     with closing(open_history_db(db, writable=False)) as conn:
         conn.execute("BEGIN")
@@ -62,10 +66,10 @@ def search(db: Path, query: str) -> list[dict]:
             results[hit.conversation_id] = {
                 "id": row["rowid"],
                 "chatgpt_id": hit.conversation_id if CHATGPT_ID.fullmatch(hit.conversation_id) else None,
-                "title": redact_for_display(row["title"] or ""),
+                "title": conversation_text(row["title"] or ""),
                 "updated": row["update_time_utc"],
                 "match": hit.evidence_class,
-                "snippet": hit.snippet,
+                "snippet": conversation_text(hit.snippet),
             }
             if len(results) == 10:
                 break
@@ -84,10 +88,6 @@ def legacy_message_order(nodes: dict[str, dict]) -> tuple[str, ...]:
                for node_id, node in nodes.items()}
     path = resolve_active_path(mapping, tip).active_node_ids
     return path if len(path) == len(nodes) else ()
-
-
-def conversation_text(text: str) -> str:
-    return redact_for_display(CHATGPT_CITATIONS.sub("", text))
 
 
 def read_conversation(db: Path, local_id: str) -> dict | None:
