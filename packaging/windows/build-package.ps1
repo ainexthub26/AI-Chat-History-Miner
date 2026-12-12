@@ -67,14 +67,10 @@ try { & $pyExe -B -c $code } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed with the bundled Python' }
 
 # Tests and self-checks can leave bytecode behind; ship sources only.
-# Windows (e.g. antivirus) can finish a delete a moment later, so check a few times.
-$leftovers = $null
-foreach ($try in 1..5) {
-    Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    $leftovers = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.pyc','RELEASE_NOTES.md')
-    if ($leftovers.Count -eq 0) { break }
-    Start-Sleep -Seconds 1
-}
+Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
+# Filter with Where-Object: Windows PowerShell 5.1 ignores -Include together with -LiteralPath.
+$leftovers = @(Get-ChildItem -LiteralPath $stage -Recurse -File |
+    Where-Object { $_.Extension -eq '.pyc' -or $_.Name -eq 'RELEASE_NOTES.md' })
 if ($leftovers.Count -gt 0) { throw "Stage still contains .pyc files or RELEASE_NOTES.md: $($leftovers.FullName -join ', ')" }
 
 Write-Host "[5/5] Creating $zip"
