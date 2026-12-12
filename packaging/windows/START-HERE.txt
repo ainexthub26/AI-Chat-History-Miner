@@ -11,8 +11,10 @@ WHAT YOU NEED
 - Windows 10 or 11, 64-bit. That's all: Python is already included in this folder.
 
 INSTALL (1 minute)
-1. Extract the whole ZIP to a permanent place, e.g.  C:\Tools\AI-Chat-History-Miner
-   (do not run it from inside the ZIP).
+1. Right-click the ZIP and choose  Extract All. Windows creates a folder named
+   like the ZIP, with all files inside. Keep it in a permanent place
+   (do not run it from inside the ZIP). With another unzip tool, extract
+   into a new folder.
 2. Double-click  Install.bat
    It creates two shortcuts on your Desktop and in the Start menu:
    - AI Chat History Miner (opens the browser UI)

@@ -81,7 +81,8 @@ $stageFull = (Get-Item -LiteralPath $stage).FullName.TrimEnd('\')
 $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($file in Get-ChildItem -LiteralPath $stageFull -Recurse -File) {
-        $entry = $name + '/' + $file.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
+        # Files sit at the ZIP's root: Windows "Extract All" then gives one folder named like the ZIP.
+        $entry = $file.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
         [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry,
             [System.IO.Compression.CompressionLevel]::Optimal)
     }
