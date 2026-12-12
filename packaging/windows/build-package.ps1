@@ -74,7 +74,12 @@ $leftovers = @(Get-ChildItem -LiteralPath $stage -Recurse -File |
 if ($leftovers.Count -gt 0) { throw "Stage still contains .pyc files or RELEASE_NOTES.md: $($leftovers.FullName -join ', ')" }
 
 Write-Host "[5/5] Creating $zip"
-Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal
+# Not Compress-Archive: in Windows PowerShell 5.1 it writes '\' into entry names, which breaks other unzip tools.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try { $bad = @($archive.Entries | Where-Object { $_.FullName.Contains('\') }) } finally { $archive.Dispose() }
+if ($bad.Count -gt 0) { throw "ZIP entry names contain '\': $($bad[0].FullName)" }
 $size = [math]::Round((Get-Item -LiteralPath $zip).Length / 1MB, 1)
 $sha  = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 Write-Host ''
