@@ -10,7 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from history_miner_ui import create_server, inspect_pipeline
+from history_miner_ui import create_server, inspect_pipeline, without_canvas_markup
 
 from .helpers import make_conversation, make_message, write_export_zip
 
@@ -180,6 +180,34 @@ class WebUITests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as conn:
             stored, = conn.execute("SELECT text FROM message_versions WHERE conversation_id = 'cited'").fetchone()
             self.assertEqual(stored, original)
+
+    def test_conversation_omits_canvas_markup_without_changing_evidence(self) -> None:
+        original = ('Here it is.\n:::writing{variant="document" id="64725" title="Plan \\"A\\""}\n'
+                    "Canvas body\n:::\nDone.")
+        conversation = make_conversation("canvas", text=original)
+        conversation["update_time"] = 1700000000
+        export = write_export_zip(self.root / "canvas.zip", {"conversations.json": [conversation]})
+        status, _, body = self.upload(export.read_bytes())
+        self.assertEqual(status, 200)
+        self.assertIn(b"HM_UPDATE=PASS", body)
+        expected = 'Here it is.\nPlan "A"\nCanvas body\n\nDone.'
+        _, _, body = self.request("GET", "/api/search?q=canvas+body")
+        hit, = json.loads(body)["results"]
+        self.assertEqual(hit["snippet"], expected)
+        status, _, body = self.request("GET", f"/api/conversation?id={hit['id']}")
+        self.assertEqual(status, 200)
+        message, = json.loads(body)["messages"]
+        self.assertEqual(message["text"], expected)
+        with closing(sqlite3.connect(self.db)) as conn:
+            stored, = conn.execute("SELECT text FROM message_versions WHERE conversation_id = 'canvas'").fetchone()
+            self.assertEqual(stored, original)
+
+    def test_canvas_markup_edge_cases(self) -> None:
+        self.assertEqual(without_canvas_markup('Intro\n:::writing{variant="docu...'), "Intro\n...")
+        self.assertEqual(without_canvas_markup(":::writing{variant=\"email\"}\nHi\n:::"), "\nHi\n")
+        self.assertEqual(without_canvas_markup("A note\n:::\nkept"), "A note\n:::\nkept")
+        self.assertEqual(without_canvas_markup("Inline :::writing{x} stays"), "Inline :::writing{x} stays")
+        self.assertEqual(without_canvas_markup(":::writing{x} not canvas\nend"), ":::writing{x} not canvas\nend")
 
     def test_reimport_backfills_legacy_message_order_without_revising_evidence(self) -> None:
         conversation = make_conversation("legacy", text="Find the legacy landmark")

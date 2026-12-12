@@ -137,9 +137,14 @@ searchForm.addEventListener("submit", async (event) => {
   }
 });
 
+function sameFile(a, b) {
+  return Boolean(a && b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified);
+}
+
 function chooseFile(candidate) {
   file = candidate && /\.zip$/i.test(candidate.name) ? candidate : undefined;
-  selectedFile.hidden = !file;
+  // The file box already shows the name when it holds this file; show it here only after a drop it could not take.
+  selectedFile.hidden = !file || sameFile(fileInput.files[0], file);
   selectedFile.textContent = file?.name || "";
   importButton.disabled = !file;
   importResult.hidden = true;
@@ -158,7 +163,11 @@ dropZone.addEventListener("drop", (event) => {
   event.preventDefault();
   dropZone.classList.remove("dragging");
   if (importing || !event.dataTransfer.files.length) return;
-  fileInput.value = "";
+  try {
+    fileInput.files = event.dataTransfer.files;
+  } catch {
+    fileInput.value = "";
+  }
   chooseFile(event.dataTransfer.files[0]);
 });
 

@@ -32,6 +32,10 @@ STATIC_FILES = {
 }
 VISIBLE_ROLES = {"user-authored": "user", "assistant-visible": "assistant"}
 CHATGPT_CITATIONS = re.compile(r"\ue200cite[^\ue200\ue201\r\n]*\ue201|[\ue200-\ue2ff]")
+# ChatGPT Canvas wraps a document in ":::writing{variant=... title="..."}" ... ":::" lines.
+CANVAS_OPEN = re.compile(r"^[ \t]*:::writing\{([^\r\n]*?)(\}[ \t]*)?$", re.MULTILINE)
+CANVAS_CLOSE = re.compile(r"^[ \t]*:::[ \t]*$", re.MULTILINE)
+CANVAS_TITLE = re.compile(r'\btitle="((?:[^"\\\r\n]|\\.)*)"')
 CHATGPT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE | re.ASCII)
 INSPECT_WARNINGS = {
     "COMPRESSION_RATIO_WARNING": "A member is highly compressed and is within the inspection limits.",
@@ -47,8 +51,26 @@ def json_bytes(payload: dict) -> bytes:
             .replace(">", r"\u003e").encode("ascii"))
 
 
+def without_canvas_markup(text: str) -> str:
+    opened = False
+
+    def replace(match: re.Match) -> str:
+        nonlocal opened
+        if match[2] is None:
+            if match.end() != len(text):  # Not Canvas markup: leave the line as written.
+                return match[0]
+            # Cut off inside the marker, as in a shortened snippet.
+            return "..." if match[1].endswith("...") else ""
+        opened = True
+        title = CANVAS_TITLE.search(match[1])
+        return re.sub(r"\\(.)", r"\1", title[1]) if title else ""
+
+    text = CANVAS_OPEN.sub(replace, text)
+    return CANVAS_CLOSE.sub("", text) if opened else text
+
+
 def conversation_text(text: str) -> str:
-    return redact_for_display(CHATGPT_CITATIONS.sub("", text))
+    return redact_for_display(CHATGPT_CITATIONS.sub("", without_canvas_markup(text)))
 
 
 def search(db: Path, query: str) -> list[dict]:
