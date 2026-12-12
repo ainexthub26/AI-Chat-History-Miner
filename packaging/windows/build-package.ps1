@@ -67,8 +67,15 @@ try { & $pyExe -B -c $code } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed with the bundled Python' }
 
 # Tests and self-checks can leave bytecode behind; ship sources only.
-Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-if (Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.pyc','RELEASE_NOTES.md') { throw 'Stage still contains .pyc files or RELEASE_NOTES.md' }
+# Windows (e.g. antivirus) can finish a delete a moment later, so check a few times.
+$leftovers = $null
+foreach ($try in 1..5) {
+    Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
+    $leftovers = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.pyc','RELEASE_NOTES.md')
+    if ($leftovers.Count -eq 0) { break }
+    Start-Sleep -Seconds 1
+}
+if ($leftovers.Count -gt 0) { throw "Stage still contains .pyc files or RELEASE_NOTES.md: $($leftovers.FullName -join ', ')" }
 
 Write-Host "[5/5] Creating $zip"
 Compress-Archive -LiteralPath $stage -DestinationPath $zip -CompressionLevel Optimal
