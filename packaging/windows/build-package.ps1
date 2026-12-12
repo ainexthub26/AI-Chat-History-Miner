@@ -74,9 +74,18 @@ $leftovers = @(Get-ChildItem -LiteralPath $stage -Recurse -File |
 if ($leftovers.Count -gt 0) { throw "Stage still contains .pyc files or RELEASE_NOTES.md: $($leftovers.FullName -join ', ')" }
 
 Write-Host "[5/5] Creating $zip"
-# Not Compress-Archive: in Windows PowerShell 5.1 it writes '\' into entry names, which breaks other unzip tools.
+# Entries are added one by one with '/' separators: in Windows PowerShell 5.1 both Compress-Archive and
+# ZipFile.CreateFromDirectory write '\' into entry names, which breaks unzip tools on Linux and macOS.
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+$stageFull = (Get-Item -LiteralPath $stage).FullName.TrimEnd('\')
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($file in Get-ChildItem -LiteralPath $stageFull -Recurse -File) {
+        $entry = $name + '/' + $file.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry,
+            [System.IO.Compression.CompressionLevel]::Optimal)
+    }
+} finally { $archive.Dispose() }
 $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
 try { $bad = @($archive.Entries | Where-Object { $_.FullName.Contains('\') }) } finally { $archive.Dispose() }
 if ($bad.Count -gt 0) { throw "ZIP entry names contain '\': $($bad[0].FullName)" }
